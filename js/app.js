@@ -183,6 +183,17 @@
     });
   }
 
+  /* ---------- Emojis en una sola tinta (la fuente "Noto Emoji" los dibuja como siluetas negras) ---------- */
+  const RE_EMOJI_INICIO = /^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*([\s\S]*)$/u;
+  function conEmoji(texto) {
+    const f = document.createDocumentFragment();
+    const m = RE_EMOJI_INICIO.exec(String(texto));
+    if (!m) { f.appendChild(document.createTextNode(String(texto))); return f; }
+    f.appendChild(el("span", { class: "emoji", "aria-hidden": "true", texto: m[1].replace(/\uFE0F/g, "") }));
+    f.appendChild(document.createTextNode(" " + m[2]));
+    return f;
+  }
+
   /* ---------- Íconos (SVG, sin emojis) ---------- */
   const SVG_NS = "http://www.w3.org/2000/svg";
   function svg(html, clase, vista) {
@@ -337,6 +348,45 @@
     return caja;
   }
 
+  /** Chispitas negras y azules que salen del centro de un elemento (celebra cada toque). */
+  function chispas(nodo, cuantas) {
+    if (sinMovimiento() || !nodo || !nodo.animate) return;
+    const r = nodo.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const colores = ["#111111", "#61B4E4"];
+    const n = cuantas || 10;
+    for (let i = 0; i < n; i++) {
+      const p = el("span", { class: "chispa", "aria-hidden": "true" });
+      p.style.background = colores[i % 2];
+      p.style.left = cx + "px";
+      p.style.top = cy + "px";
+      document.body.appendChild(p);
+      const ang = (Math.PI * 2 * i) / n + Math.random() * 0.5;
+      const dist = Math.min(70, r.width / 2) * 0.6 + 26 + Math.random() * 26;
+      const anim = p.animate([
+        { transform: "translate(-50%, -50%) scale(1)", opacity: 1 },
+        { transform: "translate(calc(-50% + " + (Math.cos(ang) * dist).toFixed(1) + "px), calc(-50% + " + (Math.sin(ang) * dist).toFixed(1) + "px)) scale(0.1)", opacity: 0 }
+      ], { duration: 480 + Math.random() * 200, easing: "cubic-bezier(.2,.8,.3,1)" });
+      anim.onfinish = function () { p.remove(); };
+    }
+  }
+  // Onda al tocar un botón + chispas al confirmar
+  document.addEventListener("pointerdown", function (ev) {
+    const b = ev.target.closest && ev.target.closest(".boton");
+    if (!b || b.disabled || sinMovimiento()) return;
+    const r = b.getBoundingClientRect();
+    const tam = Math.max(r.width, r.height) * 1.6;
+    const onda = el("span", { class: "onda", "aria-hidden": "true" });
+    onda.style.cssText = "width:" + tam + "px;height:" + tam + "px;left:" + (ev.clientX - r.left - tam / 2) + "px;top:" + (ev.clientY - r.top - tam / 2) + "px";
+    b.appendChild(onda);
+    setTimeout(function () { onda.remove(); }, 650);
+  });
+  document.addEventListener("click", function (ev) {
+    const b = ev.target.closest && ev.target.closest(".boton");
+    if (!b || b.disabled || b.classList.contains("boton--secundario")) return;
+    chispas(b.querySelector(".boton__circulo") || b, b.classList.contains("boton--confirmar") ? 14 : 8);
+  });
+
   /** Flecha negra dentro de un círculo blanco de 28 px (va a la derecha del texto de los botones). */
   function circuloFlecha() {
     return el("span", { class: "boton__circulo", "aria-hidden": "true" }, ICONO.flecha());
@@ -346,13 +396,22 @@
   function setCta(opciones) {
     if (!opciones) {
       $barraCta.hidden = true; ctaAccion = null;
-      $cta.classList.remove("boton--confirmar");
+      $cta.dataset.texto = "";
+      $cta.classList.remove("boton--confirmar", "cta-nuevo", "cta-listo");
       document.body.classList.remove("con-cta");
       return;
     }
+    const cambioTexto = $cta.dataset.texto !== opciones.texto;
+    const seEnciende = $cta.disabled && opciones.habilitado !== false;
     $barraCta.hidden = false;
     document.body.classList.add("con-cta");
+    $cta.dataset.texto = opciones.texto;
     $cta.replaceChildren(el("span", { texto: opciones.texto }), circuloFlecha());
+    if (cambioTexto || seEnciende) {
+      $cta.classList.remove("cta-nuevo", "cta-listo");
+      void $cta.offsetWidth;
+      $cta.classList.add(cambioTexto ? "cta-nuevo" : "cta-listo");
+    }
     $cta.classList.toggle("boton--confirmar", !!opciones.confirmar);
     $cta.disabled = opciones.habilitado === false;
     ctaAccion = opciones.alHacerClic;
@@ -374,7 +433,15 @@
     const antes = ultimoProgreso;
     if (i >= 0) ultimoProgreso = Math.round(((i + 1) / lista.length) * 100);
     $progreso.style.width = ultimoProgreso + "%";
-    $porcentaje.textContent = ultimoProgreso + "%";
+    if (sinMovimiento() || antes === ultimoProgreso) $porcentaje.textContent = ultimoProgreso + "%";
+    else {
+      const ini = performance.now();
+      (function paso(t) {
+        const p = Math.min(1, (t - ini) / 600);
+        $porcentaje.textContent = Math.round(antes + (ultimoProgreso - antes) * (1 - Math.pow(1 - p, 3))) + "%";
+        if (p < 1) requestAnimationFrame(paso);
+      })(ini);
+    }
     $progreso.parentNode.setAttribute("aria-valuenow", String(ultimoProgreso));
     // Mensajes cortos al 50% y al 90%, solo al avanzar y una vez
     if (ultimoProgreso > antes) {
@@ -386,12 +453,14 @@
 
   /* ---------- Navegación ---------- */
   function ir(id) {
+    estado.direccion = 1;
     estado.historial.push(id);
     mostrar(id);
   }
   function volver() {
     limpiarTemporizadores();
     if (estado.historial.length <= 1) return;
+    estado.direccion = -1;
     estado.historial.pop();
     let previa = estado.historial[estado.historial.length - 1];
     while (previa && PANTALLAS[previa].saltarAlVolver && estado.historial.length > 1) {
@@ -407,9 +476,23 @@
     const def = PANTALLAS[id];
     estado.actualPantalla = id;
     if (id === "busqueda") estado.ruta = null; // al volver al buscador se deja la ruta "sin perfil"
-    const cont = el("section", { class: "pantalla", "data-pantalla": id });
+    const atras = estado.direccion < 0;
+    const cont = el("section", { class: "pantalla pantalla--" + (atras ? "atras" : "adelante"), "data-pantalla": id });
+    const vieja = $app.querySelector(".pantalla");
     $app.className = "app" + (def.ancha ? " app--ancha" : "") + (def.claseApp ? " " + def.claseApp : "");
-    $app.replaceChildren(cont);
+    if (vieja && !sinMovimiento()) {
+      // La pantalla anterior se queda un instante en su sitio y sale hacia el lado contrario
+      const ra = $app.getBoundingClientRect(), rv = vieja.getBoundingClientRect();
+      vieja.removeAttribute("data-pantalla");
+      vieja.className = "pantalla-saliente pantalla-saliente--" + (atras ? "atras" : "adelante");
+      vieja.setAttribute("inert", "");
+      vieja.setAttribute("aria-hidden", "true");
+      vieja.style.cssText = "position:absolute;left:" + (rv.left - ra.left) + "px;top:" + (rv.top - ra.top) + "px;width:" + rv.width + "px;";
+      $app.replaceChildren(vieja, cont);
+      setTimeout(function () { vieja.remove(); }, 260);
+    } else {
+      $app.replaceChildren(cont);
+    }
     window.scrollTo(0, 0);
     setCta(null);
     // Flecha atrás: desde la pantalla 2, nunca en la última
@@ -450,7 +533,7 @@
     const duracion = duracionReaccion(texto);
     pasar(function () {
       burbuja.classList.add("con-texto");
-      burbuja.replaceChildren(document.createTextNode(texto));
+      burbuja.replaceChildren(conEmoji(texto));
       relleno.style.transitionDuration = duracion + "ms";
       requestAnimationFrame(function () { requestAnimationFrame(function () { relleno.classList.add("lleno"); }); });
       pasar(avanzar, duracion);
@@ -460,7 +543,7 @@
   /* ---------- Opciones de respuesta ---------- */
   function crearOpcion(op) {
     return el("button", { class: "opcion", type: "button", "aria-pressed": "false" },
-      op.emoji ? el("span", { class: "opcion__emoji", "aria-hidden": "true", texto: op.emoji }) : null,
+      op.emoji ? el("span", { class: "opcion__emoji", "aria-hidden": "true", texto: op.emoji.replace(/\uFE0F/g, "") }) : null,
       el("span", { class: "opcion__cuerpo" },
         el("span", { class: "opcion__texto", texto: op.texto }),
         op.nota ? el("span", { class: "opcion__nota", texto: op.nota }) : null),
@@ -470,8 +553,11 @@
     Array.prototype.forEach.call(lista.querySelectorAll(".opcion"), function (b) { b.setAttribute("aria-pressed", "false"); });
     boton.setAttribute("aria-pressed", "true");
     lista.classList.add("hay-elegida");
+    boton.classList.remove("pulso");
+    void boton.offsetWidth;
     boton.classList.add("pulso");
-    setTimeout(function () { boton.classList.remove("pulso"); }, 300);
+    setTimeout(function () { boton.classList.remove("pulso"); }, 600);
+    chispas(boton, 12);
   }
 
   /** Pregunta con opciones. Con "reaccion" muestra la burbuja del personaje; sin ella, avanza tras un instante. */
@@ -1294,7 +1380,6 @@
       const rank = estado.rank;
       const x = rank.rival.ritmo;
       const y = rank.ritmoYo;
-      c.appendChild(el("span", { class: "etiqueta", texto: t.etiqueta }));
       c.appendChild(el("h1", { class: "titulo", texto: t.titulo }));
       c.appendChild(el("div", { class: "ritmo-cards" },
         tarjetaRitmo(plantilla(t.rival, { p: rank.rival.puesto, nombre: rank.rival.nombre }), x, false),
@@ -1417,6 +1502,7 @@
           numero(pr.e90 === null ? 0 : pr.e90, { dec: 1, desde: pr.e0 === null ? 0 : pr.e0 }), el("span", { class: "dato-grande__estrella", texto: " ★" })),
         el("p", { class: "dato-grande__nombre", texto: " " }));
       c.appendChild(el("div", { class: "datos-grandes" }, resenas, estrellasDato));
+      c.appendChild(el("p", { class: "pequeno nota-estimacion", texto: t.nota }));
       setCta({ texto: t.boton, alHacerClic: function () { ir("tarjeta"); } });
     }
   };
@@ -1447,7 +1533,7 @@
       t.pasos.forEach(function (p, i) {
         const li = el("li", { class: "paso3" },
           el("span", { class: "paso3__num", texto: String(i + 1) }),
-          el("span", { class: "paso3__emoji", "aria-hidden": "true", texto: p.emoji }),
+          el("span", { class: "paso3__emoji", "aria-hidden": "true", texto: p.emoji.replace(/\uFE0F/g, "") }),
           el("p", { class: "paso3__texto", texto: p.texto }));
         li.style.setProperty("--n", String(i));
         ol.appendChild(li);
@@ -1560,7 +1646,7 @@
       const parrafoCosto = el("div", { class: "franja franja--costo" });
       const cabecera = el("div", { class: "precios__cabecera" },
         el("h1", { class: "titulo titulo--centro", texto: plantilla(t.titulo, { negocio: nombreNegocio() }) }));
-      if (navidadVigente()) cabecera.appendChild(el("div", { class: "franja franja--navidad", texto: t.navidad }));
+      if (navidadVigente()) cabecera.appendChild(el("div", { class: "franja franja--navidad" }, conEmoji(t.navidad)));
       cabecera.appendChild(el("div", { class: "franja", texto: t.franja }));
       cabecera.appendChild(parrafoCosto);
       c.appendChild(cabecera);

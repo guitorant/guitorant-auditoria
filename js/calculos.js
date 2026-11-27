@@ -21,8 +21,6 @@ const TASA_RESENA_TARJETA = 0.05;
 // de reseñas (reseñas totales / meses). 36 meses = 3 años.
 const ANTIGUEDAD_MESES = 36;
 
-// Si la reseña más reciente del negocio tiene más de estos días, su ritmo = 1 al mes.
-const DIAS_SIN_RESENAS_PARA_RITMO_MINIMO = 60;
 
 // Calificación promedio que se supone para las reseñas nuevas con la tarjeta.
 const ESTRELLAS_RESENAS_NUEVAS = 4.8;
@@ -32,6 +30,10 @@ const ESTRELLAS_MAXIMAS_PROYECTADAS = 4.9;
 
 // Meses que dura la proyección (90 días = 3 meses).
 const MESES_PROYECCION = 3;
+
+// Meses "equivalentes" de reseñas nuevas en esos 90 días: el primer mes la tarjeta toma ritmo
+// (50%), el segundo va al 80% y el tercero al 100% => 0,5 + 0,8 + 1 = 2,3. Es una cifra lograble.
+const MESES_EFECTIVOS = 2.3;
 
 // ---- Puntaje del perfil (pantalla 8): 6 puntos que mira un cliente ----
 // La última reseña cuenta como "reciente" si tiene menos de estos días.
@@ -47,12 +49,8 @@ const Calculos = {
     return Math.ceil(n / 10) * 10;
   },
 
-  /** Ritmo mensual estimado de reseñas de un negocio. */
-  ritmoMensual(totalResenas, diasDesdeUltimaResena) {
-    if (typeof diasDesdeUltimaResena === "number" &&
-        diasDesdeUltimaResena > DIAS_SIN_RESENAS_PARA_RITMO_MINIMO) {
-      return 1;
-    }
+  /** Ritmo mensual estimado de reseñas de un negocio (reseñas totales / meses de vida supuestos). */
+  ritmoMensual(totalResenas) {
     const total = Number(totalResenas) || 0;
     return Math.max(1, Math.round(total / ANTIGUEDAD_MESES));
   },
@@ -86,7 +84,7 @@ const Calculos = {
 
   /** Estrellas a 90 días. e0 puede ser null (sin calificación). */
   estrellas90(e0, n0, r) {
-    const nuevas = MESES_PROYECCION * r;
+    const nuevas = MESES_EFECTIVOS * r;
     const base = (e0 === null || e0 === undefined || isNaN(e0)) ? null : Number(e0);
     const total = (Number(n0) || 0) + nuevas;
     if (total <= 0) return base;
@@ -115,8 +113,7 @@ const Calculos = {
    * lista: competidores tal como los devolvió Google [{ id, nombre, rating, total }]
    */
   ranking(negocio, lista) {
-    const dias = Calculos.diasDesdeUltimaResena(negocio.reviews);
-    const ritmoYo = Calculos.ritmoMensual(negocio.userRatingCount, dias);
+    const ritmoYo = Calculos.ritmoMensual(negocio.userRatingCount);
     const yo = {
       id: negocio.id, nombre: negocio.displayName, rating: negocio.rating,
       total: negocio.userRatingCount || 0, ritmo: ritmoYo, esYo: true
@@ -151,17 +148,18 @@ const Calculos = {
     const r = Calculos.ritmoConTarjeta(clientesDia);
     const n0 = negocio.userRatingCount || 0;
     const e0 = (negocio.rating === null || negocio.rating === undefined) ? null : negocio.rating;
-    const n90 = n0 + MESES_PROYECCION * r;
+    // Solo se suman reseñas al negocio auditado (con la tarjeta); los demás se quedan con las que tienen hoy
+    const n90 = n0 + Math.round(MESES_EFECTIVOS * r);
     const e90 = Calculos.estrellas90(e0, n0, r);
 
     // Puesto proyectado: se ordena por reseñas a 90 días
-    const proyectados = rank.competidores.map(function (c) { return c.total + MESES_PROYECCION * c.ritmo; });
+    const proyectados = rank.competidores.map(function (c) { return c.total; });
     const p90 = 1 + proyectados.filter(function (v) { return v > n90; }).length;
     // Si hoy no aparece entre los primeros de la lista (fuera del top 20), mejora cuando entra a la lista
     const mejora = rank.puesto !== null ? p90 < rank.puesto : (rank.hayCompetencia && p90 <= rank.total);
 
-    const rival90 = rank.rival ? rank.rival.total + MESES_PROYECCION * rank.rival.ritmo : null;
-    const actual90 = n0 + MESES_PROYECCION * rank.ritmoYo;
+    const rival90 = rank.rival ? rank.rival.total : null;
+    const actual90 = n0;
 
     return {
       r: r, n0: n0, n90: n90, e0: e0, e90: e90, p90: p90, mejora: mejora,
@@ -204,11 +202,11 @@ const Calculos = {
     // Hoy
     const hoy = rank.top3.map(function (c) { return fila(c, c.puesto, c.total); });
     if (!rank.yoEnTop3) hoy.push(fila(yo, rank.puesto !== null ? rank.puesto : null, yo.total));
-    // En 90 días: todos con sus reseñas proyectadas, ordenados de mayor a menor (el negocio gana los empates)
+    // En 90 días: los demás igual que hoy; el negocio entra por encima de quienes tienen menos reseñas que él
     const rivales = rank.competidores.map(function (c) {
-      return { id: c.id, nombre: c.nombre, total: c.total + MESES_PROYECCION * c.ritmo };
+      return { id: c.id, nombre: c.nombre, total: c.total };
     });
-    rivales.sort(function (a, b) { return b.total - a.total; });
+    // Los demás no cambian: se quedan en el mismo orden y con las mismas reseñas. Solo se inserta el negocio.
     const orden = rivales.slice();
     const p90 = proy.p90;
     orden.splice(p90 - 1, 0, { id: yo.id, nombre: yo.nombre, total: proy.n90, esYo: true });

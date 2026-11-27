@@ -146,7 +146,7 @@ const TEXTOS = {
         titulo: "Estás en Google, pero nadie te ve.",
         texto: "Completamos y mejoramos tu perfil (categorías, fotos, descripción, horarios) para que aparezcas cuando buscan lo que vendes cerca de ellos."
       },
-      tarjeta: "Y para que arranque fuerte: con la Tarjeta Toque tus clientes te dejan reseña desde el primer día.",
+      tarjeta: "Y para que arranque fuerte: con la Tarjeta Guitorant tus clientes te dejan reseña desde el primer día.",
       boton: "Quiero esta solución"
     },
     r3: {
@@ -200,7 +200,7 @@ const TEXTOS = {
       { id: "horario", texto: "Horario", detalle: "Horario publicado" },
       { id: "web", texto: "Sitio web", detalle: "Sitio web o red social" },
       { id: "fotos", texto: "Fotos", detalle: "Fotos del negocio" },
-      { id: "recientes", texto: "Reseñas recientes", detalle: "La última reseña es de los últimos 30 días" },
+      { id: "recientes", texto: "Reseñas recientes", detalle: "Alguna de las reseñas que Google muestra es de los últimos 30 días" },
       { id: "mas50", texto: "Más de 50 reseñas", detalle: "Más de 50 reseñas en total" }
     ]
   },
@@ -209,9 +209,10 @@ const TEXTOS = {
     tituloMalas: "Esto es lo que leen tus clientes antes de elegirte.",
     etiquetaNegativa: "Reseña negativa",
     // b) la reseña más reciente tiene más de 60 días ({x} = meses)
-    tituloVieja: "Hace {x} meses nadie deja una reseña en tu negocio.",
-    textoVieja: "Para Google, un negocio sin reseñas recientes parece un negocio quieto, y lo baja en los resultados.",
-    ultimaResena: "Última reseña",
+    // Google solo entrega 5 reseñas (las más relevantes): se dice lo que se ve, no que "nadie reseña".
+    tituloVieja: "La reseña más reciente que Google muestra de tu negocio tiene {x} meses.",
+    textoVieja: "Un cliente nuevo que te mira ve un perfil quieto. Un perfil con reseñas recientes inspira más confianza.",
+    ultimaResena: "La más reciente que muestra Google",
     // c) menos de la tercera parte de reseñas que el #1 ({n} = tus reseñas, {m} = las del #1)
     tituloPocas: "Solo {n} personas han hablado de tu negocio en Google.",
     tituloPocasUna: "Solo {n} persona ha hablado de tu negocio en Google.",
@@ -254,7 +255,6 @@ const TEXTOS = {
     boton: "¿Por qué ellos?"
   },
   porque: {
-    etiqueta: "LA REGLA DE GOOGLE",
     titulo: "Google pone arriba a quien recibe reseñas nuevas cada mes.",
     rival: "#{p} {nombre}",
     tu: "Tú",
@@ -268,7 +268,7 @@ const TEXTOS = {
     boton: "Ver cómo alcanzarlos"
   },
   ritmo: {
-    titulo: "Así podría cambiar tu posición con la Tarjeta Toque.",
+    titulo: "Así podría cambiar tu posición con la Tarjeta Guitorant.",
     // {c} = clientes al día, {r} = reseñas nuevas al mes con la tarjeta
     texto: "Atiendes unos {c} clientes al día. Si solo 1 de cada 20 deja su reseña, sumas unas {r} al mes.",
     estimacion: "Estimación",
@@ -280,12 +280,13 @@ const TEXTOS = {
     subesUno: "Subes 1 puesto",
     entras: "Entras al top {n}",
     resenasDato: "reseñas",
+    nota: "Estimación conservadora: el primer mes la tarjeta toma ritmo. Los demás negocios se quedan con las reseñas que tienen hoy; solo se suman al tuyo.",
     boton: "Ver mi tarjeta"
   },
   tarjeta: {
-    titulo: "Esta es la Tarjeta Toque Pro.",
-    texto: "Va en tu mostrador o en la mesa, con su propio soporte. Tus clientes la ven, acercan el celular y te dejan su reseña.",
-    alt: "Tarjeta Toque Pro con su soporte",
+    titulo: "Esta es la Tarjeta Guitorant Pro.",
+    texto: "Tiene QR y chip NFC, y va en tu mostrador o en la mesa con su propio soporte. Tus clientes acercan el celular y te dejan su reseña.",
+    alt: "Tarjeta Guitorant Pro con su soporte",
     boton: "¿Cómo funciona?"
   },
   como: {
@@ -426,20 +427,20 @@ const COLOR_INICIAL = "negro";
 const PRODUCTOS = [
   {
     id: "movil",
-    nombre: "Tarjeta Toque Móvil",
+    nombre: "Tarjeta Guitorant Móvil",
     precio: 49900,
     precioAntes: null,
     etiqueta: "",
-    descripcion: "Del tamaño de una tarjeta de crédito. Tu mesero o vendedor la lleva encima y la acerca al cliente justo cuando termina de atenderlo.",
+    descripcion: "Es el portacarnet con cordón: tu mesero o vendedor la lleva colgada y la acerca al cliente justo cuando termina de atenderlo.",
     colores: COLORES_MOVIL
   },
   {
     id: "pro",
-    nombre: "Tarjeta Toque Pro",
+    nombre: "Tarjeta Guitorant Pro",
     precio: 69900,
     precioAntes: null,
     etiqueta: "",
-    descripcion: "Tipo hablador, con soporte propio. Va en el mostrador o en la mesa, a la vista de todos, pidiendo reseñas sin que nadie tenga que hacerlo.",
+    descripcion: "Es la del QR y el chip NFC: tipo hablador, con soporte propio. Va en el mostrador o en la mesa, a la vista de todos, pidiendo reseñas sin que nadie tenga que hacerlo.",
     colores: COLORES_PRO
   },
   {
@@ -448,7 +449,7 @@ const PRODUCTOS = [
     precio: 99900,
     precioAntes: 119800,
     etiqueta: "Mejor valor · Ahorras $19.900",
-    descripcion: "La Pro fija donde pagan y la Móvil en manos de tu equipo. Cubres a cada cliente: el que pasa por caja y el que atiendes en la mesa.",
+    descripcion: "La Pro con QR fija donde pagan y la Móvil colgada de tu equipo. Cubres a cada cliente: el que pasa por caja y el que atiendes en la mesa.",
     colores: COLORES_DUO,
     preseleccionada: true
   }
