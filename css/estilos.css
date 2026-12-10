@@ -133,7 +133,12 @@ body.navidad .progreso__relleno {
   padding: calc(var(--alto-cabecera) + 12px) 20px 16px;
   display: flex; flex-direction: column;
 }
-body.con-cta .app { padding-bottom: calc(var(--alto-barra) + 16px + env(safe-area-inset-bottom, 0px)); }
+/* Pie con enlace a guitorant.com. Con el botón fijo abajo, el espacio que lo
+   libera lo reserva el pie (antes lo hacía .app), para que la barra no lo tape. */
+.pie { position: relative; z-index: 1; max-width: var(--ancho); margin: 0 auto; padding: 8px 20px 24px; text-align: center; }
+.pie p { margin: 0; font-size: 12px; line-height: 1.6; color: var(--texto-2); }
+.pie a { color: var(--negro); text-decoration: underline; text-underline-offset: 2px; }
+body.con-cta .pie { padding-bottom: calc(var(--alto-barra) + 16px + env(safe-area-inset-bottom, 0px)); }
 .pantalla {
   width: 100%; margin: auto 0;
   animation: entrar 250ms ease both;
@@ -486,7 +491,6 @@ h1, .titulo {
 
 /* ---------- P8 Ficha tipo Google Maps + los 6 puntos (todo en una pantalla) ---------- */
 .app--perfil { padding-top: calc(var(--alto-cabecera) + 4px); padding-left: 14px; padding-right: 14px; }
-body.con-cta .app--perfil { padding-bottom: calc(var(--alto-barra) + 8px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 768px) {
   .app--perfil { max-width: 960px; padding-left: 20px; padding-right: 20px; }
 }

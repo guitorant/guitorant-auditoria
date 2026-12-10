@@ -13,12 +13,14 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/marca/favicon-192.png">
   <link rel="apple-touch-icon" href="assets/marca/favicon-180.png">
   <link rel="stylesheet" href="css/estilos.css">
+  <link rel="canonical" href="https://auditoria.guitorant.com/">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","@id":"https://auditoria.guitorant.com/#app","name":"Auditoría gratis de tu perfil en Google","url":"https://auditoria.guitorant.com/","description":"Descubre en 3 minutos cómo está tu negocio en Google frente a tu competencia y pide tu tarjeta de reseñas.","applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":"es-CO","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"COP"},"provider":{"@type":"Organization","@id":"https://guitorant.com/#organization","name":"Guitorant","url":"https://guitorant.com/"}}</script>
 </head>
 <body>
   <!-- Cabecera fija: logo + flecha para volver + barra de progreso + porcentaje -->
   <header class="cabecera">
     <div class="cabecera__interior">
-      <span class="logo"><img src="assets/marca/logo-guitorant.webp" width="28" height="28" alt="Guitorant"></span>
+      <a class="logo" href="https://guitorant.com/"><img src="assets/marca/logo-guitorant.webp" width="28" height="28" alt="Guitorant, ir a guitorant.com"></a>
       <button class="atras oculto" id="atras" type="button" aria-label="Volver">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
@@ -32,6 +34,10 @@
 
   <!-- Aquí se dibuja cada pantalla -->
   <main class="app" id="app"></main>
+
+  <footer class="pie">
+    <p>Una herramienta gratuita de <a href="https://guitorant.com/">Guitorant</a>, agencia de posicionamiento digital en Bogotá. · <a href="politica.html">Política de datos</a></p>
+  </footer>
 
   <!-- Botón principal fijo abajo -->
   <div class="barra-cta" id="barra-cta" hidden>
